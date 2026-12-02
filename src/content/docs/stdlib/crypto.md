@@ -1,6 +1,6 @@
 ---
 title: crypto
-description: Hashing, HMAC, Base64, PBKDF2, and random bytes. CLI-only.
+description: Hashing, HMAC, PBKDF2, and random bytes. CLI-only.
 ---
 
 ```pyle
@@ -35,32 +35,16 @@ print(crypto.hmac_sha256_hex("secret", "payload"))
 
 SHA-1 and MD5 are legacy algorithms. Use SHA-256 for new designs.
 
-## Base64
-
-| Function | Returns | Description |
-| --- | --- | --- |
-| `base64_encode(data: string \| bytes)` | `string` | Standard alphabet with padding |
-| `base64_decode(s: string)` | `bytes` | Decode; raises on invalid input |
-| `base64url_encode(data: string \| bytes)` | `string` | URL-safe alphabet, no padding |
-| `base64url_decode(s: string)` | `bytes` | Decode unpadded URL-safe input |
-
-```pyle
-let encoded = crypto.base64_encode("hello")
-print(encoded)                 # aGVsbG8=
-
-let decoded = crypto.base64_decode(encoded)
-print(decoded.to_string())     # hello
-```
-
-The URL-safe variants are the ones to use for JWT segments and query parameters.
-
 ## Random bytes
 
 `crypto.random(n)` returns `n` cryptographically random bytes from a CTR-DRBG. `n` must be between 0 and 65536.
 
 ```pyle
+let encoding = import("encoding")
+let crypto = import("crypto")
+
 let nonce = crypto.random(16)
-print(crypto.to_hex(nonce))
+print(encoding.hex_encode(nonce))
 ```
 
 ## Key derivation
@@ -71,15 +55,8 @@ print(crypto.to_hex(nonce))
 let key = crypto.pbkdf2("password", crypto.random(16), 210000, 32)
 ```
 
-## Hex
-
-`crypto.to_hex(data)` returns a lowercase hex string from a string or `Bytes`.
-
-```pyle
-print(crypto.to_hex(Bytes([0, 15, 255])))    # 000fff
-```
-
 ## Related
 
+- [encoding](/stdlib/encoding/) for Base64, hex, and URL coding.
 - [Bytes & BytesBuilder](/stdlib/bytes/) for binary data.
 - [http](/stdlib/http/) for sending digests and tokens.

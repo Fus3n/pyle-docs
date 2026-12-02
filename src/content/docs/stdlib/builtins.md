@@ -10,6 +10,7 @@ These names are registered in the global namespace by `register_core_natives`. T
 | Function | Returns | Description |
 | --- | --- | --- |
 | `print(...)` | `none` | Print values separated by spaces, followed by a newline |
+| `write(...)` | `none` | Write values with no separators and no newline, flushed |
 | `printf(fmt: string, ...)` | `none` | Formatted print using {fmt} syntax, with a trailing newline |
 | `format(fmt: string, ...)` | `string` | Return the formatted string |
 | `input(prompt: string?)` | `string` | Read one line from stdin |
@@ -17,8 +18,12 @@ These names are registered in the global namespace by `register_core_natives`. T
 ```pyle
 print("hello", 42)
 printf("{} + {} = {}", 1, 2, 3)
+write("no newline")
+
 let name = input("name: ")
 ```
+
+`print` puts a space between values and ends with a newline; `write` adds neither and flushes immediately. For buffered output, stderr, and non-panicking input, use the [io](/stdlib/io/) module.
 
 Format strings are covered in [Format Strings](/language/format-strings/).
 

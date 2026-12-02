@@ -162,6 +162,8 @@ export default defineConfig({
 						{ label: 'path', slug: 'stdlib/path' },
 						{ label: 'fs', slug: 'stdlib/fs' },
 						{ label: 'math', slug: 'stdlib/math' },
+						{ label: 'encoding', slug: 'stdlib/encoding' },
+						{ label: 'io', slug: 'stdlib/io' },
 						{ label: 'color', slug: 'stdlib/color' },
 						{ label: 'json', slug: 'stdlib/json' },
 						{ label: 'http', slug: 'stdlib/http' },

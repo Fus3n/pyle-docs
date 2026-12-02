@@ -7,14 +7,12 @@ description: Constants and numeric functions.
 let math = import("math")
 ```
 
-`math` is a core module and has no dependencies.
-
 ## Constants
 
 | Constant | Type | Description |
 | --- | --- | --- |
-| `PI` | `float` | π |
-| `TAU` | `float` | 2π |
+| `PI` | `float` | pi |
+| `TAU` | `float` | 2*pi |
 | `E` | `float` | Euler's number |
 
 ```pyle
@@ -93,6 +91,32 @@ math.sign(-2.5)          # -1
 math.min(3, 8)           # 3
 math.clamp(15, 0, 10)    # 10
 ```
+
+## Random
+
+| Function | Returns | Description |
+| --- | --- | --- |
+| `random()` | `float` | Float in `[0.0, 1.0)` |
+| `randint(a: int, b: int)` | `int` | Int in `[a, b]`, both ends inclusive; requires `a <= b` |
+| `randfloat(lo: int \| float, hi: int \| float)` | `float` | Float in `[lo, hi)` |
+| `rand_seed(seed: int)` | `none` | Reseed the generator; makes a sequence reproducible |
+| `rand_choice(arr: array)` | `any` | A random element; raises on an empty array |
+| `rand_shuffle(arr: array)` | `none` | Shuffle the array in place with Fisher-Yates |
+
+```pyle
+let math = import("math")
+
+math.rand_seed(42)
+print(math.random())            # 0.0 <= n < 1.0
+print(math.randint(1, 6))       # die roll, 1..6
+print(math.randfloat(0.0, 1.0)) # 0.0 <= n < 1.0
+
+let deck = [1, 2, 3, 4, 5]
+math.rand_shuffle(deck)
+print(math.rand_choice(deck))
+```
+
+The generator is a per-VM xoshiro256** PRNG. It is fast and deterministic under `rand_seed`, but not cryptographically secure: use `crypto.random` for secrets and tokens.
 
 ## Notes
 

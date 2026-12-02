@@ -25,7 +25,7 @@ Pyle ships as two separate layers, and it matters which one you are using.
 
 | Layer | What it is | What it contains |
 | --- | --- | --- |
-| **libpyle** | The embeddable core | Lexer, parser, compiler, bytecode VM, garbage collector, core natives, and the `os`, `path`, `fs`, `color`, `math`, and `proc` modules. Builds for `wasm32`. |
+| **libpyle** | The embeddable core | Lexer, parser, compiler, bytecode VM, garbage collector, core natives, and the `os`, `path`, `fs`, `math`, `encoding`, `io`, `color`, and `proc` modules. Builds for `wasm32`. |
 | **pyle** | The CLI interpreter binary and bundled modules | The `pyle` CLI plus `json`, `http`, `crypto`, `worker`, `raylib`, the standard declaration files, and the language server. |
 
 The core is what you link into a C++ application. The CLI is a consumer of the core, not the other way around. An embedder that links only `libpyle` does not get `json`, `http`, or `crypto` unless it copies their module sources and brings their external libraries.

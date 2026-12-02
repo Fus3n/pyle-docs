@@ -21,7 +21,7 @@ Modules are not all equal:
 
 | Layer | Modules | Notes |
 |-------|---------|-------|
-| Core (in `libpyle`, registered by default) | `os`, `path`, `fs`, `color`, `math`, `proc` | `proc` only when process support is compiled in (`PYLE_HAS_PROCESS`). The built-in types (array, map, string, bytes, `BytesBuilder`, `File`, `Coro`, `Future`, `Iterator`, `Range`) are part of the core, not modules. |
+| Core (in `libpyle`, registered by default) | `os`, `path`, `fs`, `color`, `math`, `encoding`, `io`, `proc` | `proc` only when process support is compiled in (`PYLE_HAS_PROCESS`). The built-in types (array, map, string, bytes, `BytesBuilder`, `File`, `Coro`, `Future`, `Iterator`, `Range`) are part of the core, not modules. |
 | Bundled with the interpreter (`pyle/`) | `json`, `crypto`, `http` | General purpose, but **not** in the embeddable core. An embedder linking only libpyle does not have them unless it registers them. |
 | External module | `raylib` | A separate binding compiled on its own (`--with_raylib`). Not core, not loaded by default, and unavailable unless explicitly built. |
 
@@ -358,6 +358,7 @@ async.run(main)
 | Function | Signature | Description |
 |----------|-----------|-------------|
 | `print(...)` | `(...)` | Print space-separated, newline-terminated |
+| `write(...)` | `(...)` | Print with no separators and no trailing newline, flushed |
 | `printf(fmt, ...)` | `(string, ...)` | Formatted print, {fmt} syntax (see Format Strings) |
 | `format(fmt, ...)` | `(string, ...) -> string` | Return formatted string, {fmt} syntax (see Format Strings) |
 | `input(prompt?)` | `(string?) -> string` | Read line from stdin |
@@ -551,7 +552,7 @@ c.error()                          # none, or {type, message, trace} if the task
 
 ## 14. Built-in Modules
 
-> Which layer each module lives in: `os`, `path`, `fs`, `color`, `math`, `proc` are core (in `libpyle`, available to every embedder). `json`, `http`, `crypto` ship with the `pyle` interpreter only. `raylib` is an external module built separately. See "Two layers: libpyle and pyle" in the overview.
+> Which layer each module lives in: `os`, `path`, `fs`, `color`, `math`, `encoding`, `io`, `proc` are core (in `libpyle`, available to every embedder). `json`, `http`, `crypto` ship with the `pyle` interpreter only. `raylib` is an external module built separately. See "Two layers: libpyle and pyle" in the overview.
 
 ### `os` Module
 
@@ -644,6 +645,38 @@ fs.write_file("path", "content")   # bool success
 fs.append_file("path", "content")  # bool success
 ```
 
+### `encoding` Module (base64, hex, url coding)
+
+```pyle
+let enc = import("encoding")
+enc.base64_encode(data)             # string; standard alphabet with padding; data is string or bytes
+enc.base64_decode(s)                # bytes; raises on invalid input
+enc.base64url_encode(data)          # string; URL-safe alphabet, no padding (JWT)
+enc.base64url_decode(s)             # bytes; accepts unpadded input
+enc.hex_encode(data)                # string; lowercase hex of string or bytes
+enc.hex_decode(s)                   # bytes; even number of hex digits, case-insensitive
+enc.url_encode(text)                # string; percent-encoding
+enc.url_decode(text)                # string; '+' becomes a space, '%XX' decoded
+```
+
+- Hashing, HMAC, PBKDF2, and random bytes stay in `crypto`.
+
+### `io` Module (console IO)
+
+```pyle
+let io = import("io")
+io.write(...)                       # args written with no separators and no newline; buffered
+io.flush()                          # push the buffered stdout out
+io.eprint(...)                      # same as io.write but to stderr, written immediately
+io.read_line()                      # one line from stdin, or none at EOF (does not panic)
+io.read_all()                       # read all of stdin to EOF, as a string
+io.read_bytes(count?)               # read up to count bytes (or all), as bytes
+```
+
+- `io.write` buffers and only reaches the terminal when `io.flush()` runs or the process exits; use it for bulk or live output where you control the flush. `io.eprint` is unbuffered.
+- The global `write(...)` does the same as `io.write` but flushes on every call. `print`/`printf` also flush each call.
+- For in-place terminal updates, `write`/`io.write` paired with `\r`, `\e[K`, and `\e[<n>A` (cursor control) are the way; there is no dedicated TUI API.
+
 ### `worker` Module (multi-process pool over `os.spawn_worker`, bundled with the interpreter)
 
 `std/worker.pyl`, importable as `import("worker")` because the interpreter adds `std/` to the import path. It is written in Pyle and depends on `json`, so a bare libpyle embedder does not get it unless `json` is registered.
@@ -711,7 +744,16 @@ m.atan2(y, x), m.hypot(x, y)
 m.abs(x)                           # preserves int/float type
 m.min(a, b), m.max(a, b)
 m.clamp(v, lo, hi)                 # clamp value between lo and hi
+m.random()                         # float in [0.0, 1.0)
+m.randint(a, b)                    # int in [a, b], both ends inclusive; a <= b
+m.randfloat(lo, hi)                # float in [lo, hi)
+m.rand_seed(seed)                  # reseed the generator with an int; returns none
+m.rand_choice(arr)                 # random element from a non-empty array; raises on empty
+m.rand_shuffle(arr)                # shuffle an array in place (Fisher-Yates); returns none
 ```
+
+- The random functions use a per-VM xoshiro256\*\* generator. `rand_seed(n)` makes a sequence reproducible; it is not cryptographically secure, so use `crypto.random` for secrets.
+- `rand_choice` raises `ArgumentError` on an empty array. `rand_shuffle` mutates in place and returns `none`.
 
 ### `color` Module (ANSI terminal colors)
 ```pyle
@@ -800,19 +842,16 @@ crypto.sha256(data)                # bytes digest; data is string or bytes
 crypto.sha256_hex(data)            # hex string; same for sha1_hex, md5_hex
 crypto.sha1(data), crypto.md5(data)  # legacy hashes, bytes; also _hex variants
 crypto.hmac_sha256(key, data)      # bytes; also hmac_sha256_hex
-crypto.base64_encode(data)         # string; standard alphabet with padding
-crypto.base64_decode(s)            # bytes; raises on invalid input
-crypto.base64url_encode(data)      # string; URL-safe, no padding (JWT)
-crypto.base64url_decode(s)         # bytes; accepts unpadded input
 crypto.random(n)                   # n cryptographically random bytes (CTR-DRBG, 0..65536)
-crypto.to_hex(data)                # hex string of string or bytes
 crypto.pbkdf2(pass, salt, iters, len)  # bytes; PBKDF2-HMAC-SHA256, iters 1..10M, len 1..1024
 ```
+
+- Base64 and hex coding live in the core `encoding` module, not here. `crypto` keeps the one-way hashes, HMAC, PBKDF2, and `random`.
 
 ### Declaration Files (.d.pyl)
 
 - `.d.pyl` files describe APIs for editors (completion/hover). They are never executed; the runtime refuses to import or run one.
-- `std/<module>.d.pyl` for native modules (`http`, `os`, `json`, `math`, `color`, `crypto`); `std/core/<type>.d.pyl` for builtin types (`string`, `array`, `map`, `bytes`, `coro`, `future`).
+- `std/<module>.d.pyl` for native modules (`http`, `os`, `json`, `math`, `color`, `crypto`, `encoding`, `io`); `std/core/<type>.d.pyl` for builtin types (`string`, `array`, `map`, `bytes`, `coro`, `future`).
 - `std/core/builtin.d.pyl` declares process-global natives (`pcall`, `assert`, `print_trace`, `raise`, `print`, `typeof`, ...) plus the `PCallResult`/`PCallError`/`TraceFrame` shapes and the `PYLE_VERSION` constant. It is auto-loaded, so globals and result fields complete without imports. Annotate `let r: PCallResult` when the shape is not inferable.
 - Syntax: `fn name(param: type): ret { }`, `let NAME: type`, `struct Name(field: type) { }`. Untyped params stay bare.
 - Types: `int`, `float`, `string`, `bool`, `bytes`, `array`, `map`, `function`, `any`, `none`, named structs, plus generics `array[T]` and `map[K,V]`.
@@ -977,8 +1016,8 @@ interpreter.execute(code, false, "script.pyl");
 ### Selecting Core Modules (embedders)
 
 ```cpp
-pyle::register_core_natives(interpreter.vm, false);  // builtins only, no os/path/fs/color/math/proc
-pyle::register_math_module(interpreter.vm);          // a la carte: os, path, fs, color, math, proc
+pyle::register_core_natives(interpreter.vm, false);  // builtins only, no os/path/fs/color/math/encoding/io/proc
+pyle::register_math_module(interpreter.vm);          // a la carte: os, path, fs, color, math, encoding, io, proc
 pyle::register_proc_module(interpreter.vm);
 ```
 

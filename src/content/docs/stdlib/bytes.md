@@ -80,10 +80,11 @@ print(b.size())             # 1
 - Use `Bytes` when the data is final and should not change.
 - Use `BytesBuilder` when appending incrementally.
 - Use `.extend_array(chunk)` rather than calling `.push()` per byte; it is one native call per chunk.
-- Use `crypto.to_hex(bytes)` to inspect binary data as text.
+- Use `encoding.hex_encode(bytes)` to inspect binary data as text.
 
 ## Related
 
 - [Strings, Arrays & Maps](/stdlib/strings-arrays-maps/)
 - [Files](/stdlib/files/) for `read_bytes` and `write_bytes`
+- [encoding](/stdlib/encoding/) for hex and Base64 coding
 - [crypto](/stdlib/crypto/) for digests and random bytes

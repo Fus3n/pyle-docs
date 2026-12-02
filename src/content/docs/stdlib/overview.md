@@ -14,7 +14,9 @@ These are compiled into the embeddable library and are available to every host t
 | [`os`](/stdlib/os/) | Time, environment, paths, process info, sleeping, workers |
 | [`path`](/stdlib/path/) | Pure string path manipulation, no syscalls |
 | [`fs`](/stdlib/fs/) | Filesystem queries and file operations |
-| [`math`](/stdlib/math/) | Constants and numeric functions |
+| [`math`](/stdlib/math/) | Constants, numeric functions, and random numbers |
+| [`encoding`](/stdlib/encoding/) | Base64, hex, and URL coding |
+| [`io`](/stdlib/io/) | Console input, output, and flushing |
 | [`color`](/stdlib/color/) | ANSI terminal color codes |
 | [`proc`](/stdlib/proc/) | Spawning processes, pipes, capture (when process support is compiled in) |
 
@@ -26,7 +28,7 @@ These ship with the `pyle` binary and are not part of `libpyle`:
 | --- | --- |
 | [`json`](/stdlib/json/) | Parse and serialize JSON |
 | [`http`](/stdlib/http/) | HTTP client and server |
-| [`crypto`](/stdlib/crypto/) | Hashing, HMAC, Base64, PBKDF2, random bytes |
+| [`crypto`](/stdlib/crypto/) | Hashing, HMAC, PBKDF2, random bytes |
 | [`worker`](/stdlib/worker/) | Multi-process worker pool written in Pyle |
 
 ## Built-in types
@@ -62,7 +64,7 @@ See [Modules & Imports](/language/modules/) for search paths, caching, and modul
 
 ## Global built-ins
 
-`print`, `printf`, `format`, `typeof`, `pcall`, `import`, and the rest are documented in [Built-in Functions](/stdlib/builtins/).
+`print`, `printf`, `write`, `format`, `typeof`, `pcall`, `import`, and the rest are documented in [Built-in Functions](/stdlib/builtins/).
 
 ## What is not included
 

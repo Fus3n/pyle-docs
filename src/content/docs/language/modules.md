@@ -20,7 +20,7 @@ Native modules registered with the VM are found before the filesystem is searche
 
 | Layer | Modules |
 | --- | --- |
-| Core (`libpyle`) | `os`, `path`, `fs`, `color`, `math`, `proc` (when process support is compiled in) |
+| Core (`libpyle`) | `os`, `path`, `fs`, `math`, `encoding`, `io`, `color`, `proc` (when process support is compiled in) |
 | CLI interpreter (`pyle`) | `json`, `http`, `crypto`, `worker` |
 | External | `raylib` (requires a separate build) |
 
