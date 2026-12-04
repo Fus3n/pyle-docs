@@ -30,6 +30,7 @@ A `pyle::Value` is a tagged union. The tag is one of:
 | `CoroutineRef` | Coroutine |
 | `BytesRef` | Immutable byte buffer |
 | `BytesBuilderRef` | Mutable byte builder |
+| `TupleRef` | Fixed-size immutable tuple |
 
 ## from_value
 
@@ -44,6 +45,7 @@ A `pyle::Value` is a tagged union. The tag is one of:
 | `bool` | Any value, using Pyle truthiness |
 | `T*` | `NativeObjectRef` |
 | `std::vector<E>` | `ArrayRef`, elements converted recursively |
+| `std::tuple<...>`, `std::pair<A, B>` | `TupleRef`, element types and arity must match |
 | `std::map<std::string, std::string>`, `std::unordered_map<std::string, std::string>` | `MapRef`, keys and values converted to strings |
 
 Unsupported target types are a compile error. A wrong Pyle type raises `RuntimeError::Type` and returns a default-constructed value.
@@ -68,6 +70,7 @@ auto items = pyle::from_value<std::vector<std::string>>(vm, args[2]);
 | `std::string`, `std::string_view` | `StringRef` |
 | `T*` | `NativeObjectRef` with no deleter |
 | `std::vector<E>` | `ArrayRef` |
+| `std::tuple<...>`, `std::pair<A, B>` | `TupleRef`, one allocation per tuple |
 | string maps | `MapRef` with string keys and values |
 
 A pointer converted with `to_value` is non-owning: the GC does not destroy it. Use `to_value_owned` when the VM should take ownership.

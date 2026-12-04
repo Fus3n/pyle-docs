@@ -17,6 +17,7 @@ Pyle is dynamically typed. A variable holds a value, and the value carries its o
 | `Array` | `[1, 2, 3]` | Heterogeneous, resizable |
 | `Map` | `{a: 1, "b": 2}` | Keys can be strings, ints, and other hashable values |
 | `Range` | `1..10` | Exclusive end |
+| `Tuple` | `(1, 2)` | Fixed-size immutable sequence, 2+ elements |
 | `Function` | `fn(x) x + 1` | First-class closure |
 | `StructType` | `struct Point(x, y) {}` | Type definition |
 | `Struct` | `Point(1, 2)` | Fixed-shape instance |
@@ -103,6 +104,45 @@ let empty = 5..1
 
 Range boundaries must be integers. A float boundary raises `TypeError`.
 
+## Tuples
+
+A tuple is a fixed-size, ordered, immutable sequence of values, written as zero or more comma-separated values inside parentheses. `()` is the empty tuple. A single parenthesized value without a comma stays a grouping, so `(1 + 2)` is `3` and `(1)` is the int `1`; a one-element tuple needs the trailing comma, `(1,)`.
+
+```pyle
+let point = (3, 4)
+let mixed = (1, "two", 3.5)
+print(point)            # (3, 4)
+print(point[0])         # 3
+print(point.size())     # 2
+print(typeof(point))    # tuple
+print((1 + 2) * 3)      # 9, grouping
+```
+
+`()` is the empty tuple, `(1)` is the int `1`, and `(1,)` is a one-element tuple. Indexing is 0-based like arrays, and out-of-bounds access raises `IndexError`. Tuples are immutable and expose only `.size()` and `.to_array()`, so there is no `append`, `insert`, or `sort`.
+
+An array converts to a tuple with `.to_tuple()` and back with `.to_array()`. Both copy: the result is independent of the source, so mutating one does not affect the other. An empty array converts to the empty tuple.
+
+The usual purpose is returning several values from a function as one value; index the result instead of writing a struct for a throwaway pair.
+
+```pyle
+fn min_max(arr) {
+    let lo = arr[0]
+    let hi = arr[0]
+    for x in arr {
+        if x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    return (lo, hi)
+}
+
+let r = min_max([5, 2, 9, 1, 7])
+print(r)       # (1, 9)
+print(r[0])    # 1
+print(r[1])    # 9
+```
+
+Tuples compare by identity, so `(1, 2) == (1, 2)` is false and a tuple cannot be used as a map key. C++ embedding maps them to and from `std::tuple` and `std::pair`.
+
 ## Functions
 
 Functions are closures and first-class values.
@@ -137,7 +177,7 @@ Fields must be declared in the struct header. You cannot add a new field after c
 - Ints and floats compare numerically across types: `1 == 1.0` is true.
 - `true == 1` is false.
 - Strings compare by content.
-- Arrays, maps, structs, bytes, functions, ranges, coroutines, and native objects compare by identity. `[] == []` is false.
+- Arrays, maps, structs, bytes, functions, ranges, coroutines, tuples, and native objects compare by identity. `[] == []` is false.
 
 ```pyle
 print(1 == 1.0)       # true

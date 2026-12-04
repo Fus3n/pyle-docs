@@ -36,6 +36,7 @@ Format strings are covered in [Format Strings](/language/format-strings/).
 | `tonum(v: any)` | `int \| float \| none` | Parse a number; returns `int`, `float`, or `none` |
 | `toint(v: any)` | `int \| none` | Truncate to an int; returns `int` or `none` |
 | `tofloat(v: any)` | `float \| none` | Widen or parse to a float; returns `float` or `none` |
+| `chr(code: int)` | `string` | One-byte string for a byte value 0-255; out of range raises `ArgumentError` |
 
 ```pyle
 typeof(42)          # "int"

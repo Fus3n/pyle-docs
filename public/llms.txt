@@ -21,7 +21,7 @@ Modules are not all equal:
 
 | Layer | Modules | Notes |
 |-------|---------|-------|
-| Core (in `libpyle`, registered by default) | `os`, `path`, `fs`, `color`, `math`, `encoding`, `io`, `proc` | `proc` only when process support is compiled in (`PYLE_HAS_PROCESS`). The built-in types (array, map, string, bytes, `BytesBuilder`, `File`, `Coro`, `Future`, `Iterator`, `Range`) are part of the core, not modules. |
+| Core (in `libpyle`, registered by default) | `os`, `path`, `fs`, `color`, `math`, `encoding`, `io`, `proc` | `proc` only when process support is compiled in (`PYLE_HAS_PROCESS`). The built-in types (array, map, string, bytes, `BytesBuilder`, `File`, `Coro`, `Future`, `Iterator`, `Range`, tuple) are part of the core, not modules. |
 | Bundled with the interpreter (`pyle/`) | `json`, `crypto`, `http` | General purpose, but **not** in the embeddable core. An embedder linking only libpyle does not have them unless it registers them. |
 | External module | `raylib` | A separate binding compiled on its own (`--with_raylib`). Not core, not loaded by default, and unavailable unless explicitly built. |
 
@@ -76,6 +76,7 @@ x = x + 1               # also valid (no ++)
 | `[1, 2, 3]` | `Array` | Heterogeneous, resizable |
 | `{a: 1, "b": 2}` | `Map` | Keys can be strings, ints, etc. |
 | `1..10` | `Range` | Exclusive end (`1..10` yields 1-9) |
+| `(a, b)` | `Tuple` | Fixed-size immutable sequence; one element is grouping, needs 2+ |
 | `fn(x, y) x + y` | `Function` | Lambda |
 | `struct P(x, y) {}` | `StructType` | Type definition |
 
@@ -364,11 +365,12 @@ async.run(main)
 | `input(prompt?)` | `(string?) -> string` | Read line from stdin |
 | `import(name)` | `(string) -> Map` | Import module |
 | `add_import_path(path)` | `(string)` | Add module search directory |
-| `typeof(v)` | `(any) -> string` | Returns type name: `"int"`, `"float"`, `"string"`, `"array"`, `"map"`, `"function"`, `"none"`, `"bool"`, `"struct"`, `"range"`, `"bytes"`, `"bytes_builder"`, `"iterator"`, `"native_function"`, `"coro"`, native class name (`"File"`, `"Server"`, …) or `"native_object"`. A struct type (the value of `P` in `struct P`) has no name case, so `typeof(P)` returns `"HeapRef(n)"` while `tostring(P)` returns `"struct {fields}"`. |
+| `typeof(v)` | `(any) -> string` | Returns type name: `"int"`, `"float"`, `"string"`, `"array"`, `"map"`, `"function"`, `"none"`, `"bool"`, `"struct"`, `"range"`, `"bytes"`, `"bytes_builder"`, `"iterator"`, `"native_function"`, `"coro"`, `"tuple"`, native class name (`"File"`, `"Server"`, …) or `"native_object"`. A struct type (the value of `P` in `struct P`) has no name case, so `typeof(P)` returns `"HeapRef(n)"` while `tostring(P)` returns `"struct {fields}"`. |
 | `tostring(v)` | `(any) -> string` | Display string, same as `print`/`format` shows. Bytes: `<bytes N>`; bytes builder: `<bytes_builder size=N>`; coro: `<coro>`; native function: `<native_function>`; closure: `<function name at 0x...>`. Struct instances: `{field: value, ...}`; struct types: `struct {fields}`. Floats use default stream formatting, so `1.0` displays as `"1"` and `1e20` as `"1e+20"`. Self-referential arrays print `[heap_idx]`; self-referential maps and structs print `{...}`. |
 | `tonum(v)` | `(any) -> int \| float \| none` | Numbers pass through, strings/bytes parse (same rules as `string.to_num`), everything else is none. Strict: the whole text must parse (`"2/13"` is none, not 2). |
 | `toint(v)` | `(any) -> int \| none` | Truncates floats toward zero, strict integer strings only (`"3.9"` is none), bytes decode first |
 | `tofloat(v)` | `(any) -> float \| none` | Ints widen, strings parse, bytes decode first |
+| `chr(n)` | `(int) -> string` | One-byte string for byte value `n` (0-255); out of range raises `ArgumentError` |
 | `Coro(fn)` | `(function) -> Coro` | Wrap function into coroutine |
 | `Bytes(array)` | `([int]) -> Bytes` | Create byte buffer from int array |
 | `BytesBuilder()` | `(int?) -> BytesBuilder` | Create a mutable byte writer (write-only; `.to_bytes()` moves into Bytes) |
@@ -398,13 +400,23 @@ async.run(main)
 | `.is_alpha()` | `() -> bool` | All bytes are ASCII alphabetic |
 | `.is_alnum()` | `() -> bool` | All bytes are ASCII alphanumeric |
 | `.is_space()` | `() -> bool` | All bytes are ASCII whitespace |
+| `.is_upper()` | `() -> bool` | True if every letter is uppercase (non-letters ignored); empty string is false |
+| `.is_lower()` | `() -> bool` | True if every letter is lowercase (non-letters ignored); empty string is false |
 | `.join(array)` | `([any]) -> string` | Join array with this string as delimiter; elements are converted with the display string |
-| `.split(delim)` | `(string) -> [string]` | Split by delimiter; an empty delimiter splits into single-byte strings |
-| `.lower()` | `() -> string` | Lowercase copy |
-| `.upper()` | `() -> string` | Uppercase copy |
+| `.split(delim?)` | `(string?) -> [string]` | Split by delimiter; an empty delimiter splits into single-byte strings. With no argument, split on runs of whitespace (leading/trailing dropped, empty result for a blank string) |
+| `.count(sub)` | `(string) -> int` | Count non-overlapping occurrences; `count("")` is byte length + 1 |
+| `.lower()` | `() -> string` | Lowercase copy (ASCII) |
+| `.upper()` | `() -> string` | Uppercase copy (ASCII) |
+| `.reverse()` | `() -> string` | Byte-reversed copy |
 | `.to_bytes()` | `() -> Bytes` | Raw byte copy of string |
 | `.trim()` | `() -> string` | Strip leading/trailing whitespace |
+| `.ltrim()` | `() -> string` | Strip leading whitespace |
+| `.rtrim()` | `() -> string` | Strip trailing whitespace |
 | `.contains(sub)` | `(string) -> bool` | True if sub occurs in string |
+| `.index_of(sub, start?)` | `(string, int?) -> int/none` | Index of first occurrence at or after `start`, or none |
+| `.last_index_of(sub)` | `(string) -> int/none` | Index of last occurrence, or none |
+| `.repeat(n)` | `(int) -> string` | Repeat the string `n` times; negative raises `ArgumentError` |
+| `.ord()` | `() -> int` | First byte as an int; empty string raises `ArgumentError` |
 | `.starts_with(prefix)` | `(string) -> bool` | True if string starts with prefix |
 | `.ends_with(suffix)` | `(string) -> bool` | True if string ends with suffix |
 | `.replace(old, new)` | `(string, string) -> string` | Replace all non-overlapping occurrences (empty `old` returns original) |
@@ -419,22 +431,44 @@ async.run(main)
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `.append(value)` | `(any)` | Add to end |
+| `.append(value...)` | `(any...)` | Add one or more values to the end |
 | `.size()` | `() -> int` | Element count |
-| `.pop()` | `() -> any` | Remove and return last element |
+| `.pop(count?)` | `(int?) -> any` | No arg: remove and return last element. With `count`: remove and return the last `count` as a new array (clamped to size) |
 | `.reverse()` | `()` | Reverse in-place |
 | `.slice(start, end)` | `(int, int) -> [any]` | New sub-array |
 | `.slice(range)` | `(Range) -> [any]` | New sub-array from range |
 | `.clear()` | `()` | Remove all elements |
 | `.reserve(cap)` | `(int)` | Pre-allocate capacity; negative raises `ArgumentError` |
 | `.resize(n, default?)` | `(int, any?)` | Resize, fill new slots with default (or none); negative raises `ArgumentError` |
+| `.copy()` | `() -> [any]` | Shallow copy (nested reference values are shared) |
+| `.to_tuple()` | `() -> Tuple` | Copy the elements into a tuple (empty array gives the empty tuple) |
 | `.map(fn)` | `(function) -> [any]` | New array with fn applied to each element |
 | `.filter(fn)` | `(function) -> [any]` | New array with elements where fn returns truthy |
 | `.find(fn)` | `(function) -> any/none` | First element where fn returns truthy, or none |
-| `.index_of(value)` | `(any) -> int/none` | Index of first element equal (same semantics as `==`) to value, or none |
+| `.count(fn)` | `(function) -> int` | Number of elements where fn returns truthy (no allocation) |
+| `.any(fn)` | `(function) -> bool` | True if fn is truthy for any element (empty -> false) |
+| `.all(fn)` | `(function) -> bool` | True if fn is truthy for every element (empty -> true) |
+| `.reduce(fn, initial?)` | `(function, any?) -> any` | Fold-left with `fn(accumulator, element)`. Without `initial`, seeds with the first element; empty + no initial raises `ArgumentError` |
+| `.contains(value)` | `(any) -> bool` | True if any element equals value (string by content, other reference types by identity) |
+| `.index_of(value, start?)` | `(any, int?) -> int/none` | Index of first equal element at or after `start`, or none |
+| `.last_index_of(value)` | `(any) -> int/none` | Index of last equal element, or none |
+| `.insert(index, value)` | `(int, any)` | Insert before `index` (valid range `0..size`); out of range raises `IndexError` |
+| `.remove(index)` | `(int) -> any` | Remove and return the element at `index`; out of range raises `IndexError` |
+| `.extend(other)` | `(array)` | Append another array's elements in place (`a.extend(a)` duplicates) |
+| `.sort(comparator?)` | `(function?)` | Sort in place. Default compares numbers and strings; other types raise `TypeError` unless a comparator is given. Comparator returns true when the first arg belongs before the second |
+| `.unique()` | `() -> [any]` | New array with duplicates removed, first occurrence kept |
+| `.flatten(depth?)` | `(int?) -> [any]` | Flatten nested arrays; no arg flattens fully, `depth` limits levels |
+| `.first()` | `() -> any` | First element; empty raises `IndexError` |
+| `.last()` | `() -> any` | Last element; empty raises `IndexError` |
+| `.swap(i, j)` | `(int, int)` | Swap two elements; out of range raises `IndexError` |
+| `.sum()` | `() -> int/float` | Sum of numbers; int-only input returns int, otherwise float; non-number raises `TypeError` |
+| `.min()` | `() -> int/float` | Smallest number; empty raises `ArgumentError`, non-number raises `TypeError` |
+| `.max()` | `() -> int/float` | Largest number; empty raises `ArgumentError`, non-number raises `TypeError` |
 
-- `map`/`filter`/`find` callbacks take exactly 1 argument (the element). Truthiness follows `none`/`false`/`0`/`0.0` = falsy.
+- `map`/`filter`/`find`/`count`/`any`/`all`/`reduce` callbacks take 1 argument (`reduce` takes 2: accumulator, element). Truthiness follows `none`/`false`/`0`/`0.0` = falsy.
 - A callback runtime error aborts the method and propagates.
+- Mutators (`append`, `insert`, `remove` return the removed value, `extend`, `sort`, `reverse`, `clear`, `reserve`, `resize`, `swap`) return `none` unless noted.
+- `sort` must be given a strict ordering. With a comparator returning true for equal elements (e.g. `<=`) the result is undefined.
 
 - Array indexing: `arr[0]`. Out of bounds is a runtime error.
 - Array index assignment: `arr[0] = val`.
@@ -458,6 +492,33 @@ async.run(main)
 - Map literals: `{key: val}` where bare `key` is auto-quoted as implicit string.
 - Computed keys: `{expr: val}` — expr is evaluated.
 - Unhashable keys: arrays, maps, struct instances, and `BytesBuilder` cannot be keys (`TypeError: Unhashable type ...`). Other reference keys compare by identity.
+
+### Tuple
+
+A tuple is a fixed-size, ordered, immutable sequence of values, written as zero or more comma-separated values inside parentheses. `()` is the empty tuple. A single parenthesized value without a comma is a grouping, so `(1 + 2)` is `3` and `(1)` is the int `1`; a one-element tuple needs the trailing comma, `(1,)`.
+
+```pyle
+let t = (1, 2)                 # tuple
+let three = (10, 20, 30)
+let mixed = (1, "two", 3.5)    # heterogeneous
+let nested = (1, (2, 3))
+print((1 + 2) * 3)             # 9, grouping
+```
+
+- `()` is the empty tuple; `(1)` is the int `1`; `(1,)` is a one-element tuple; `(1, 2)` is a two-element tuple.
+- Indexing is 0-based like arrays: `t[0]`, `t[1]`. Out of bounds raises `IndexError`.
+- `tostring` / `print` show `(a, b, ...)`.
+- Tuples are immutable: they have no `append`, `insert`, `sort`, or any other mutator. The methods are `.size()` and `.to_array()`.
+- A tuple's elements are created inline by a dedicated opcode (`NEW_TUPLE`), not by a function call, so a literal carries no call overhead beyond building its elements.
+- `typeof(t)` is `"tuple"`.
+- The common use is returning several values from a function as one value; index the result rather than writing a struct for a throwaway pair.
+- Equality is by identity, like arrays: `(1, 2) == (1, 2)` is false. Tuples are not usable as map keys.
+- Tuples are not yet iterable in `for`, and `for k, v` destructuring is not implemented.
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `.size()` | `() -> int` | Element count |
+| `.to_array()` | `() -> [any]` | Copy the elements into a new array |
 
 ### Bytes Methods
 
@@ -1029,6 +1090,28 @@ pyle::bind_function<&add>(interpreter.vm, "add");
 // Now pyle code can call add(3, 4)
 ```
 
+### Binding std::tuple and std::pair
+
+`to_value` / `from_value` convert `std::tuple<...>` and `std::pair<A, B>` to and from a pyle tuple, so a bound function can return or accept several values without manual `Value` construction:
+
+```cpp
+std::tuple<int64_t, int64_t> min_max(std::vector<int64_t> xs);
+std::pair<int64_t, std::string> tagged(int64_t n);
+int64_t sum3(std::tuple<int64_t, int64_t, int64_t> t);
+int64_t pair_sum(std::pair<int64_t, int64_t> p);
+
+pyle::bind_function<&min_max>(interpreter.vm, "min_max");
+pyle::bind_function<&sum3>(interpreter.vm, "sum3");
+```
+
+```pyle
+let r = min_max([5, 2, 9, 1, 7])   # (1, 9)
+print(r[0], r[1])
+print(sum3((10, 20, 30)))          # 60
+```
+
+`std::vector<T>` maps to a pyle array and `std::tuple` / `std::pair` map to a pyle tuple, so the C++ type predicts the pyle type. `from_value` checks the tuple's tag and arity: a mismatch raises a `TypeError` (`Expected tuple.` or `Tuple arity mismatch: expected N, got M.`). Element types are read with the same rules as any other conversion, so a C++ `std::tuple<int, std::string>` requires the pyle tuple's slots to hold an int and a string.
+
 ### Binding a C++ Class (Global)
 
 ```cpp
@@ -1165,7 +1248,7 @@ pyle::GCRoot guard(vm, heap_idx, pyle::Value::Tag::MyType);
 
 ---
 
-## 21. Value Tags (19 types)
+## 21. Value Tags (20 types)
 
 | Tag | C++ Type | Heap Object | Notes |
 |-----|----------|-------------|-------|
@@ -1188,6 +1271,7 @@ pyle::GCRoot guard(vm, heap_idx, pyle::Value::Tag::MyType);
 | `CoroutineRef` | `HeapIdx` | `Coroutine` | |
 | `BytesRef` | `HeapIdx` | `BytesType` | Raw byte buffer |
 | `BytesBuilderRef` | `HeapIdx` | `BytesType` | Mutable byte writer |
+| `TupleRef` | `HeapIdx` | `Tuple` | Fixed-size immutable sequence (`Value[]` + count) |
 
 ---
 
