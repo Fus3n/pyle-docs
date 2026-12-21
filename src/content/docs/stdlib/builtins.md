@@ -31,7 +31,9 @@ Format strings are covered in [Format Strings](/language/format-strings/).
 
 | Function | Returns | Description |
 | --- | --- | --- |
-| `typeof(v)` | `string` | Type name as a string |
+| `typeof(v)` | `string` | Readable type name; struct instances use their declared name |
+| `struct_type(v: any)` | `any` | Runtime type object for structs and native classes, otherwise `none` |
+| `is_a(value: any, type: any)` | `bool` | Check type identity with a type object or a type-name string |
 | `tostring(v: any)` | `string` | Display string, the same text `print` produces |
 | `tonum(v: any)` | `int \| float \| none` | Parse a number; returns `int`, `float`, or `none` |
 | `toint(v: any)` | `int \| none` | Truncate to an int; returns `int` or `none` |
@@ -44,8 +46,17 @@ typeof(3.14)        # "float"
 typeof("hello")     # "string"
 typeof([1, 2])      # "array"
 typeof({a: 1})      # "map"
-typeof(fn() => 1)      # "function"
+typeof(fn() => 1)   # "function"
 typeof(none)        # "none"
+
+struct Player(name: string)
+let p = Player("Ada")
+typeof(p)                     # "Player"
+typeof(Player)                # "type"
+struct_type(p) == Player      # true
+is_a(p, Player)               # true
+is_a(p, "Player")             # true
+is_a(42, "int")               # true
 
 tonum("2.5")        # 2.5
 tonum("2/13")       # none, strict parse
@@ -54,7 +65,9 @@ toint("3.9")        # none, strict integer strings only
 tofloat(3)          # 3.0
 ```
 
-`typeof` reports native classes by name, such as `"File"` or `"Server"`. A struct type reports a heap reference name, while a struct instance reports `"struct"`.
+`typeof` reports native classes by name, such as `"File"` or `"Server"`. Struct instances report their declared name, and struct type objects report `"type"`.
+
+`struct_type` returns the runtime type object for struct instances, struct types, and native bound objects. It returns `none` for primitives and built-in containers. `is_a` checks type identity against a type object or a type-name string.
 
 ## Imports
 
@@ -88,13 +101,13 @@ let builder = BytesBuilder(1024)
 
 | Function | Returns | Description |
 | --- | --- | --- |
-| `waitfor(task)` | `any` | Suspend the current coroutine until the future completes |
+| `await future` | `any` | Suspend until the future completes |
 | `async.run(task)` | `any` | Drive a function or coroutine to completion and return its result |
 | `async.all(tasks)` | `array` | Run tasks concurrently and return per-task results |
 
 ```pyle
 fn work() {
-    waitfor(os.sleep_async(50))
+    await os.sleep_async(50)
     return "done"
 }
 
@@ -154,7 +167,7 @@ if typeof(value) == int {
 | A native function | `"<native_function>"` |
 | A closure | `"<function name at 0x...>"` |
 | A struct instance | `"{field: value, ...}"` |
-| A struct type | `"struct {fields}"` |
+| A struct type | Its declared name, or `"struct {fields}"` when unnamed |
 
 Self-referential arrays print `[heap_idx]`; self-referential maps and structs print `{...}`.
 

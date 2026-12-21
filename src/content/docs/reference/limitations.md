@@ -28,7 +28,10 @@ Pyle is small on purpose. These features are absent, and some are unlikely to be
 - No `not in`.
 - No slice assignment `arr[1:3] = [...]`.
 - No negative indices for arrays or strings.
-- No default parameter values for Pyle functions.
+- Default parameters must be trailing, and a default expression cannot reference a later parameter.
+- Initializing parameters cannot have defaults.
+- Named arguments are not supported for native functions or native methods.
+- No static struct fields. Use module-level state shared by methods.
 - No runtime-enforced type hints.
 
 ## Types and values

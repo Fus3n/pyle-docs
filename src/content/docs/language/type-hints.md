@@ -10,7 +10,7 @@ fn add(a: int, b: int): int {
     return a + b
 }
 
-struct Point(x: float, y: float) {}
+struct Point(x: float, y: float)
 
 let origin: Point = Point(x: 0, y: 0)
 let names: array[string] = ["a", "b"]
@@ -59,7 +59,24 @@ In a type position, `|` is union syntax. In an expression, `|` is still bitwise 
 let name: string? = none
 ```
 
-Pyle-defined functions do not have default parameter values; optional parameters are a native-binding feature.
+Pyle-defined function parameters can declare defaults with `= expression`. Defaults must be trailing and are evaluated per call when omitted.
+
+```pyle
+fn add(a: int, b: int = 2): int {
+    return a + b
+}
+
+let x: int = add(1)
+```
+
+Native declaration parameters use `?` to mark an argument as omittable. Struct fields can have defaults too; field defaults are independent per field and evaluated per instance:
+
+```pyle
+struct User(age: int = 5, name: string = "Name")
+
+let a: User = User()
+let b: User = User(name: "Ada")
+```
 
 ## Type-name constants
 

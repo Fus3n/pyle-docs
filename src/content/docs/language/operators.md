@@ -160,15 +160,20 @@ let person = {name: "Ada"}
 print(person.name)
 print(person["name"])
 
-fn add(a, b) => a + b
+fn add(a: int, b: int = 0): int {
+    return a + b
+}
+
 print(add(2, 3))
+print(add(b: 3, a: 2))
+print(add(2))
 ```
 
-Method calls bind `self` automatically for struct instances. Keyword arguments are supported at call sites:
+Method calls bind `self` automatically for struct instances. Functions, methods, static methods, and struct constructors accept named arguments; named arguments must follow positional ones.
 
 ```pyle
-struct Point(x, y) {}
-let p = Point(x: 1, y: 2)
+struct Point(x: float, y: float)
+let p = Point(x: 1.0, y: 2.0)
 ```
 
 ## Next steps

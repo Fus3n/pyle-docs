@@ -128,7 +128,10 @@ Data that does not fit in one operand lives outside the instruction: constants i
 | `NEW_RANGE` | unused | `start, end → range` | Create a range |
 | `CALL` | argc | `fn, args... → result` | Call a function |
 | `CALL_METHOD` | argc | `obj, name, args... → result` | Call a method |
-| `CALL_KW` | pairs | `fn, key_vals... → result` | Call with keyword arguments |
+| `CALL_KW` | positional/named counts | `fn, positional..., key, value... → result` | Call with named arguments |
+| `CALL_METHOD_KW` | positional/named counts | `obj, name, positional..., key, value... → result` | Call a method with named arguments |
+| `LOAD_AWAIT_HELPER` | unused | `→ fn` | Load the internal await helper |
+| `SKIP_IF_ARG_MISSING` | parameter index | `→` | Skip the next instruction when the parameter slot holds the missing-argument marker |
 | `RETURN` | unused | `val →` | Return from a function |
 | `POP` | unused | `val →` | Discard a value |
 | `NEW_ARRAY` | count | `items... → array` | Build an array |

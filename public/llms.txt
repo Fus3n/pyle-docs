@@ -27,7 +27,44 @@ Modules are not all equal:
 
 When this reference calls something "core", it is in libpyle and available to every embedder. `http`, `json`, `crypto`, and `raylib` are **not** core: the first three ship with the `pyle` interpreter, and `raylib` additionally requires a separate build.
 
-**No ternary operator.** No switch/case. No list comprehensions. No walrus operator. No decorators. No try/catch. No generator expressions. No with statement. No `__dunder__` methods (use named special methods like `_init`, `_add`). No `for` with range() function (use `start..end` range literal). No lambda keyword (use `fn`). No `+= 1` shorthand for increment (but `+=`, `-=`, `*=`, `/=` work). No `break` with label. No `is` keyword. No `del`. No `pass`. No docstrings. No f-strings (use `format()`). No `in` operator for containment tests (only used in `for x in iterable`). No `not in`. No subscript assignment with slice (`arr[1:3] = ...`). No multiple inheritance. No interfaces. No abstract classes. No `@dataclass`. No `@staticmethod` decorator (use `static fn`). No `@property` (use struct getters/setters via C++ binding). No global/nonlocal keywords. No exception hierarchy. No `__init__` (use `_init`). No ellipsis `...`. No runtime-enforced type hints (annotations accepted everywhere but ignored — see Type Hints). No `match`/`case`. No `await` keyword (use `waitfor`). No `async fn` (any function can call `waitfor`).
+### Running the pyle CLI
+
+The `pyle` binary runs a script, reads one from stdin, or executes an inline string. There is **no REPL** and no persistent session between runs.
+
+```
+pyle [options] script [args...]     # run a file
+pyle [options] - [args...]          # read the script from stdin
+pyle [options] -c "code" [args...]  # run an inline code string
+```
+
+| Flag | Meaning |
+|------|---------|
+| `script` | Path to a `.pyl` / `.pyle` file to run. Any file is read and compiled as Pyle source; the extension is not checked, except that a `.d.pyl` path is refused as a script. |
+| `-c`, `--code "code"` | Execute the given string as Pyle source. Also accepts `--code=...`. |
+| `-` (as `script`) | Read the whole script from stdin. |
+| `-d`, `--dissassamble` | Print the disassembled bytecode before running (spelled `dissassamble`). |
+| `-v`, `--version` | Print the version and exit. |
+| `--help` | Print usage and exit. |
+
+Behavior:
+
+- **Everything after the script path (or after the `-c` code) goes to `os.args` verbatim**, including tokens that look like flags. `pyle -c "print(os.args)" --foo -x bar` prints `[--foo, -x, bar]`. `os.args` never contains the interpreter path itself.
+- Flags are only recognised **before** the script path / `-c` code; `pyle -d script.pyl` disassembles, but `pyle script.pyl -d` passes `-d` as an argument.
+- `--` stops flag parsing, so `pyle -- -weird-name.pyl` runs a file whose name starts with `-`.
+- Running with no script, no `-c`, and no stdin marker prints the help and exits non-zero.
+- The binary **exits `1`** when the script fails to compile, when a runtime panic escapes, or on bad usage; `0` otherwise (see Known Limitations).
+- `-c` is one-shot: each invocation starts a fresh VM, so state does not carry between runs. Use it for quick experiments and snippets rather than a session.
+- Import paths `./std/` and `<exe-dir>/std/` are always added, and the bundled modules (`json`, `http`, `crypto`) are registered, so a script run by the CLI has them.
+
+```sh
+pyle examples/basic.pyl
+pyle -c "print(1 + 2)"
+pyle -c 'let m = import("math"); print(m.sqrt(16))'
+echo 'print("from stdin")' | pyle -
+pyle -d -c "print(1)"       # show bytecode, then run
+```
+
+**No ternary operator.** No switch/case. No list comprehensions. No walrus operator. No decorators. No try/catch. No generator expressions. No with statement. No `__dunder__` methods (use named special methods like `_init`, `_add`). No `for` with range() function (use `start..end` range literal). No lambda keyword (use `fn`). No `+= 1` shorthand for increment (but `+=`, `-=`, `*=`, `/=` work). No `break` with label. No `is` keyword. No `del`. No `pass`. No docstrings. No f-strings (use `format()`). No `in` operator for containment tests (only used in `for x in iterable`). No `not in`. No subscript assignment with slice (`arr[1:3] = ...`). No multiple inheritance. No interfaces. No abstract classes. No `@dataclass`. No `@staticmethod` decorator (use `static fn`). No `@property` (use struct getters/setters via C++ binding). No global/nonlocal keywords. No exception hierarchy. No `__init__` (use `_init`). No ellipsis `...`. No runtime-enforced type hints (annotations accepted everywhere but ignored — see Type Hints). No `match`/`case`. No `async fn` (any function can use `await`).
 
 ---
 
@@ -78,7 +115,7 @@ x = x + 1               # also valid (no ++)
 | `1..10` | `Range` | Exclusive end (`1..10` yields 1-9) |
 | `(a, b)` | `Tuple` | Fixed-size immutable sequence; one element is grouping, needs 2+ |
 | `fn(x, y) x + y` | `Function` | Lambda |
-| `struct P(x, y) {}` | `StructType` | Type definition |
+| `struct P(x, y)` | `StructType` | Type definition |
 
 ---
 
@@ -182,6 +219,19 @@ fn fib(n) {
     if n <= 1 { return n }
     return fib(n - 1) + fib(n - 2)
 }
+
+# Defaults are evaluated per call when omitted
+fn make_point(x: int = 1, y: int = x + 1): string {
+    return format("{},{}", x, y)
+}
+let origin: string = make_point()
+
+# Named arguments: positional first, then name: value pairs
+fn point(x: int, y: int): string {
+    return format("{},{}", x, y)
+}
+let a: string = point(y: 2, x: 1)
+let b: string = point(1, y: 2)
 ```
 
 - Functions are first-class: stored in arrays, passed as args, returned.
@@ -190,55 +240,106 @@ fn fib(n) {
 - Functions defined at module top-level are global functions.
 - Functions can be defined inside other functions (nested closures).
 - Functions can be defined inside structs as methods.
+- Parameters may declare defaults with `= expression`. Defaults must be trailing, are evaluated per call when omitted, and can reference earlier parameters and captured variables.
+- Named arguments use `name: value` and must come after positional arguments. Names are matched to parameter names, so order does not matter.
+- Missing required parameters, unknown names, and duplicate names raise `ArgumentError`; positional-after-named is a syntax error.
+- Named arguments work for Pyle functions, closures, methods, static methods, module functions, and struct constructors. Native functions and native methods do not accept them.
 
 ---
 
 ## 8. Structs (Classes)
 
 ```pyle
-struct Pos(x, y) {}
+struct Pos(x: float = 0.0, y: float = 0.0)
 
-struct Player(name, health, pos, _secret) {
-    fn _init(n) {                    # constructor (runs after default init)
-        self.name = n
-        self.health = 100
-        self.pos = Pos(x: 0, y: 0)
+struct User(
+    age: int = 5,
+    name: string = "Name",
+)
+
+struct Player {
+    name: string
+    health: int = 100
+    pos: Pos = Pos(x: 0.0, y: 0.0)
+    _secret: string = ""
+
+    fn _init(self.name: string) {
     }
 
-    fn take_damage(amount) {         # instance method
+    fn take_damage(amount: int) {
         self.health -= amount
     }
 
-    fn status() {                    # returns string
+    fn status(): string {
         return format("Name: {}", self.name)
     }
 
-    fn _private_fn() { }             # private (self-only access)
-
-    static fn spawn(x, y) {          # static method (no self)
-        return Player("bot", 100, Pos(x: x, y: y))
+    static fn spawn(n: string): Player {
+        return Player(n)
     }
 }
 ```
 
-### Rules
+### Fields and defaults
 
-- All fields MUST be declared in the struct header: `struct Name(field1, field2)`.
-- Shape is FIXED. No adding fields after construction.
-- `_init` is the constructor. Runs after default field init.
-- `_init` auto-returns `self`. Explicit `return self` is fine. `return expr` is ignored unless `expr` is `self`.
-- Fields/methods starting with `_` are **private**: only accessible through `self.` inside the struct.
-- Instance methods receive `self` as first parameter automatically (not declared in parameter list).
-- `static fn` methods do NOT receive `self`. Called as `Player.spawn(x, y)`.
-- Constructors can take positional or keyword args:
-  ```pyle
-  Pos(5, 10)                 # positional
-  Pos(x: 5, y: 10)           # keyword (any order)
-  Player(name: "Art", n: 5)  # but _init still receives the same params
-  ```
-- A struct without `_init` acts as a data-only struct (like a dataclass).
+- Fields can be declared in the header, in the body, or both. The body is optional.
+- Header and body fields support type annotations and per-field defaults independently.
+- Header declarations can span multiple lines and allow a trailing comma.
+- Defaults are evaluated per instance, in declaration order, before `_init` runs.
+- A default can be any expression, including `[]` or another struct constructor.
+- Shape is fixed. Fields cannot be added after construction.
 
-### Special Methods (operator overloading — WORK IN PROGRESS, not wired up yet)
+### Construction
+
+Without `_init`, the compiler provides an automatic public-field constructor:
+
+```pyle
+let a = Pos()
+let b = Pos(3.0)
+let c = Pos(y: 4.0)
+```
+
+Positional arguments fill public fields in declaration order. Missing fields use their defaults. Named arguments can target any public field. Private fields are not constructor parameters; they use their defaults or remain `none`.
+
+With `_init`, arguments belong only to `_init`:
+
+```pyle
+let p = Player("Art")
+let q = Player(name: "Art")
+```
+
+- There is no positional or named field preassignment.
+- Fields receive their defaults first, then `_init` runs.
+- Named arguments are matched to `_init` parameter names.
+- Missing or unknown `_init` arguments raise `ArgumentError`.
+- `_init` may initialize private fields through `self`.
+- `_init` always produces the new instance; an explicit return value is ignored.
+
+Use initializing parameters to avoid repetitive assignments:
+
+```pyle
+fn _init(self.name: string, self.health: int) {
+}
+```
+
+They are equivalent to assigning those parameters to the named fields at the start of the constructor. Initializing parameters are only allowed in `_init`.
+
+### Methods and privacy
+
+- Instance methods receive `self` automatically. Call them with `obj.method()`.
+- `static fn` methods do not receive `self`. Call them with `Type.method()`.
+- Fields and methods starting with `_` are private: only accessible through `self.` inside the struct.
+- Methods are type-level functions, not bound method values; `let f = obj.method` is not supported.
+
+### Type identity
+
+- `typeof(instance)` returns the struct name, for example `"Player"`.
+- `typeof(StructType)` returns `"type"`.
+- `tostring(StructType)` returns the struct name when available.
+- `struct_type(value)` returns the struct type object for instances and struct types.
+- `is_a(value, Type)` checks type identity; it also accepts a type-name string such as `is_a(p, "Player")`.
+
+### Special methods (operator overloading — WORK IN PROGRESS)
 
 | Method | Operator | Signature |
 |--------|----------|-----------|
@@ -250,7 +351,7 @@ struct Player(name, health, pos, _secret) {
 | `_div` | `/` | `fn _div(other)` |
 | `_eq` | `==` | `fn _eq(other)` |
 
-- Only `_init` is currently honored. Defining `_add`/`_eq`/etc. has no effect yet: `+`/`==` on structs raise `TypeError`.
+Only `_init` is currently honored. `==` and `!=` compare struct instances by identity; `_eq` is not consulted. Arithmetic operators on structs are not implemented.
 
 ---
 
@@ -280,7 +381,7 @@ print(Direction.NORTH)   # 0
 let os = import("os")
 let m = import("math")
 
-# Import .pyl file (with or without .pyl extension)
+# Import a source file (with or without the .pyl / .pyle extension)
 let cfg = import("examples/raylib/suika/cfg")
 
 # Access exported symbols
@@ -291,9 +392,10 @@ os.time()
 - `import()` is a function, not a keyword.
 - Returns a module map. Discarding the return is allowed.
 - Native modules registered via `register_module()` are found first.
-- `.pyl` files are searched in the filesystem relative to CWD and import paths.
-- **Path may omit `.pyl` extension**: `import("cfg")` and `import("cfg.pyl")` both work.
+- Source files are searched in the filesystem relative to CWD and import paths.
+- **Path may omit the extension**: `import("cfg")` tries `cfg.pyl`, then `cfg.pyle`. `import("cfg.pyl")` and `import("cfg.pyle")` also work. When both `cfg.pyl` and `cfg.pyle` exist, `.pyl` wins.
 - **Full or relative file paths** are accepted: `import("examples/raylib/suika/cfg")`, `import("C:/projects/mylib.pyl")`.
+- The returned map contains every top-level name defined in the module; there is no export filter (`__all__`). Re-export a symbol with `let name = import("mod").name`.
 - `add_import_path("path")` adds directories to the search path.
 - Modules are cached: subsequent `import("same")` returns the cached map.
 - Each module has its own globals: functions and closures defined in a module resolve that module's globals, not the importer's.
@@ -322,9 +424,9 @@ fn my_task() {
 ### Prelude Async Helpers (defined in built-in prelude)
 
 ```pyle
-# waitfor: yield until a Future completes
+# await: yield until a Future completes
 fn main() {
-    let result = waitfor(os.sleep_async(1000))
+    let result = await os.sleep_async(1000)
     print("done")
 }
 async.run(main)
@@ -335,10 +437,10 @@ async.run(Coro(main))    # also works
 
 # async.all: run multiple tasks concurrently
 fn task_a() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
 }
 fn task_b() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
 }
 fn main() {
     async.all([task_a, task_b])    # ~1s total, not 2s
@@ -346,8 +448,8 @@ fn main() {
 async.run(main)
 ```
 
-- `waitfor` yields the current coroutine until the Future's `is_done` property is true.
-- `async.run` drives the coroutine loop. Functions that call `waitfor` MUST be run via `async.run` or `async.all`.
+- `await` yields the current coroutine until the Future's `is_done` property is true.
+- `async.run` drives the coroutine loop. Functions that use `await` MUST be run via `async.run` or `async.all`.
 - `async.all` does round-robin: resumes each coroutine once per loop iteration until all are dead.
 - `os.sleep_async(ms)` returns a Future that resolves after `ms` milliseconds on a background thread.
 - The built-in `Future` type: `Future()`, `.is_done`, `.has_failed`, `.is_cancelled`, `.data`, `.error`, `.resolve(val)`, `.reject(err)`, `.cancel()`.
@@ -365,8 +467,10 @@ async.run(main)
 | `input(prompt?)` | `(string?) -> string` | Read line from stdin |
 | `import(name)` | `(string) -> Map` | Import module |
 | `add_import_path(path)` | `(string)` | Add module search directory |
-| `typeof(v)` | `(any) -> string` | Returns type name: `"int"`, `"float"`, `"string"`, `"array"`, `"map"`, `"function"`, `"none"`, `"bool"`, `"struct"`, `"range"`, `"bytes"`, `"bytes_builder"`, `"iterator"`, `"native_function"`, `"coro"`, `"tuple"`, native class name (`"File"`, `"Server"`, …) or `"native_object"`. A struct type (the value of `P` in `struct P`) has no name case, so `typeof(P)` returns `"HeapRef(n)"` while `tostring(P)` returns `"struct {fields}"`. |
-| `tostring(v)` | `(any) -> string` | Display string, same as `print`/`format` shows. Bytes: `<bytes N>`; bytes builder: `<bytes_builder size=N>`; coro: `<coro>`; native function: `<native_function>`; closure: `<function name at 0x...>`. Struct instances: `{field: value, ...}`; struct types: `struct {fields}`. Floats use default stream formatting, so `1.0` displays as `"1"` and `1e20` as `"1e+20"`. Self-referential arrays print `[heap_idx]`; self-referential maps and structs print `{...}`. |
+| `typeof(v)` | `(any) -> string` | Returns the type name: primitives use their tag names, struct instances use their declared name (`"Player"`), struct type objects return `"type"`, and native objects use their bound class name. |
+| `struct_type(v)` | `(any) -> any` | Returns the struct type object for struct instances and struct types, and the native type object for native objects. Returns `none` for values without a runtime type object. |
+| `is_a(value, type)` | `(any, any) -> bool` | Checks type identity against a type object from `struct_type` or a struct type value. Also accepts a type-name string, so `is_a(p, "Player")` and `is_a(1, "int")` work. |
+| `tostring(v)` | `(any) -> string` | Display string, same as `print`/`format` shows. Bytes: `<bytes N>`; bytes builder: `<bytes_builder size=N>`; coro: `<coro>`; native function: `<native_function>`; closure: `<function name at 0x...>`. Struct instances: `{field: value, ...}`; struct types: their declared name, or `struct {fields}` when unnamed. Floats use default stream formatting, so `1.0` displays as `"1"` and `1e20` as `"1e+20"`. Self-referential arrays print `[heap_idx]`; self-referential maps and structs print `{...}`. |
 | `tonum(v)` | `(any) -> int \| float \| none` | Numbers pass through, strings/bytes parse (same rules as `string.to_num`), everything else is none. Strict: the whole text must parse (`"2/13"` is none, not 2). |
 | `toint(v)` | `(any) -> int \| none` | Truncates floats toward zero, strict integer strings only (`"3.9"` is none), bytes decode first |
 | `tofloat(v)` | `(any) -> float \| none` | Ints widen, strings parse, bytes decode first |
@@ -374,8 +478,8 @@ async.run(main)
 | `Coro(fn)` | `(function) -> Coro` | Wrap function into coroutine |
 | `Bytes(array)` | `([int]) -> Bytes` | Create byte buffer from int array |
 | `BytesBuilder()` | `(int?) -> BytesBuilder` | Create a mutable byte writer (write-only; `.to_bytes()` moves into Bytes) |
-| `waitfor(future)` | `(Future) -> any` | Yield until future completes; raises `FutureRejected` if the future was rejected |
-| `async.run(t)` | `(fn/Coro) -> any` | Run coroutine to completion; a failed task's trace prints once at the escalation point (`async.run` re-raises, `waitfor` raises `FutureRejected`). `async.all` collects per-task `{ok, value/error}` without printing. |
+| `await future` | `(Future) -> any` | Yield until the future completes; raises `FutureRejected` if it was rejected |
+| `async.run(t)` | `(fn/Coro) -> any` | Run coroutine to completion; a failed task's trace prints once at the escalation point (`async.run` re-raises, `await` raises `FutureRejected`). `async.all` collects per-task `{ok, value/error}` without printing. |
 | `async.all(tasks)` | `([fn/Coro]) -> [{ok, value|error}]` | Run tasks concurrently; each result is `{ok: true, value}` or `{ok: false, error}` |
 | `pcall(fn, args...)` | `(function, ...) -> Map` | Call fn under a catch checkpoint. Returns `{ok: true, value}` on success or `{ok: false, error}` on panic. `error` is `{type, message, trace}` where `trace` is `[{function, file, line}]` (outermost first, `__call_trampoline` frames omitted). Catches runtime panics from Pyle functions and native functions (plain struct construction is not catchable). Yield inside pcall works when the callee has a coroutine caller (transparent suspend/resume, `value` is the final result); at top level with no caller it yields a caught `RuntimeError`. Nested pcall works (innermost catches first). Success path costs a checkpoint push/pop only; traces build on the error path. Editor: result fields complete automatically; annotate `let r: PCallResult` when the shape is not inferable (e.g. passed through another function). |
 | `assert(cond, msg?)` | `(any, string?) -> any` | Return cond if truthy, else raise `AssertionError` (catchable by pcall, otherwise panics). |
@@ -875,7 +979,7 @@ server.post("/echo", fn(req) {
 })
 server.mount("/static", "public")      # serve a directory (call before run)
 server.set_keep_alive(1000, 5)         # max reqs per connection, idle timeout secs (before run)
-server.run()                           # blocking; serve_async() + waitfor(stopped) for async
+server.run()                           # blocking; serve_async() + await stopped for async
 
 # Worker threads for the connection pool (default 4). Optional third
 # constructor arg, or the PYLE_HTTP_THREADS env var. One thread lets an idle
@@ -935,7 +1039,7 @@ let lookup: map[string, any] = {"k": 1}
 
 - Annotatable: `let` bindings, `fn` params and return type, struct fields, struct method params and return type.
 - Unions: `string | int`, `map | array | none`. Members of every side complete. In expressions `|` is the bitwise or operator; in type position it is union syntax.
-- Optional: `string?` means `string` or `none`, and on a param also marks it omittable (builtins only; Pyle `fn` has no default values). `T?` binds tighter than `|`.
+- Optional: `string?` means `string` or `none`, and on a native declaration parameter also marks it omittable. Pyle function defaults use `= expression` after the parameter name/type. `T?` binds tighter than `|`.
 - Wrong hints never error — `let x: int = "hello"` runs fine. The compiler parses and discards them.
 
 ---
@@ -1015,7 +1119,8 @@ No implicit concatenation. No `*` for repetition.
 - **Int arithmetic wraps** on overflow.
 - **Extra `printf`/`format` arguments are ignored**: `printf("{}", 1, 2)` prints `1`.
 - **`json.stringify` rejects struct instances** with `TypeError`.
-- **`typeof(struct type)` is `HeapRef(n)`**, while `tostring(struct type)` is `struct {fields}`.
+- **`typeof(struct type)` is `"type"`**; `typeof(instance)` returns the declared struct name. `tostring(struct type)` returns the struct name, or `struct {fields}` when unnamed.
+- **Constructor arguments are never preassigned to fields.** With `_init`, they go only to `_init`; without it, the automatic public-field constructor assigns them.
 - **Map keys cannot be arrays, maps, structs, or `BytesBuilder`**.
 - **String `<`/`<=`/`>`/`>=` raise `TypeError`**: only `==`/`!=` work on strings.
 - **`elif` and `else if` both work**: `elif` is a real keyword; `else if` is the ordinary nested form.
@@ -1373,7 +1478,7 @@ print(m.sqrt(144))
 
 # Async
 fn task() {
-    waitfor(os.sleep_async(500))
+    await os.sleep_async(500)
     print("done")
 }
 async.run(task)
@@ -1485,19 +1590,19 @@ if maybe_item == none { print("none check") }
 
 --------------------------------------------------------------------------------
 Example: async_functions.pyl - Cooperative concurrency
-Demonstrates: async.run(), waitfor(), async.all() for concurrent task
+Demonstrates: async.run(), await, async.all() for concurrent task
 execution, non-blocking sleep.
 --------------------------------------------------------------------------------
 
 let os = import("os")
 
 fn task_a() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
     print("Sleeping A completed")
 }
 
 fn task_b() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
     print("Sleeping B completed")
 }
 
@@ -1590,7 +1695,7 @@ main()
 --------------------------------------------------------------------------------
 Example: files.pyl - File I/O (sync and async)
 Demonstrates: File.open() modes (r/w/a/wb/rb), read/write/seek/tell, async I/O
-with waitfor(), os.remove().
+with await, os.remove().
 --------------------------------------------------------------------------------
 
 let os = import("os")
@@ -1615,8 +1720,8 @@ fn test_binary_io() {
 }
 
 fn test_async_io() {
-    waitfor(File.open("test_async.txt", "w").write_async("async line\n"))
-    let content = waitfor(File.open("test_async.txt", "r").read_all_async())
+    await File.open("test_async.txt", "w").write_async("async line\n")
+    let content = await File.open("test_async.txt", "r").read_all_async()
     print(content)
 }
 

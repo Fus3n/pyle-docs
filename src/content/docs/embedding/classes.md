@@ -28,6 +28,21 @@ v.x = 10.0
 
 `register_globally()` declares the constructor as a global. Without it, the binder is only available if you export it through a module.
 
+## Type identity
+
+Bound classes use the same runtime type metadata as source structs:
+
+```pyle
+let v = Vec2(1.0, 2.0)
+print(typeof(v))              # Vec2
+print(typeof(Vec2))           # type
+print(tostring(Vec2))         # Vec2
+print(struct_type(v) == Vec2) # true
+print(is_a(v, Vec2))          # true
+```
+
+Source-level field defaults and `_init` constructors do not apply to C++ bound classes. Their construction and behavior come from the binder.
+
 ## Constructors
 
 `constructor<Args...>()` allocates the C++ object with `new T(args...)` and takes ownership. The object is destroyed when the Pyle value is collected.

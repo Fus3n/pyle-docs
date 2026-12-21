@@ -101,7 +101,7 @@ Each blocking operation has an async form that returns a `Future`:
 
 ```pyle
 let f = File.open("data.txt", "r")
-let content = waitfor(f.read_all_async())
+let content = await f.read_all_async()
 print(content)
 f.close()
 ```

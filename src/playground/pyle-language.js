@@ -21,6 +21,7 @@ const keywords = new Set([
 	'or',
 	'not',
 	'yield',
+	'await',
 	'self',
 ]);
 
@@ -32,6 +33,8 @@ const builtins = new Set([
 	'import',
 	'add_import_path',
 	'typeof',
+	'struct_type',
+	'is_a',
 	'tostring',
 	'tonum',
 	'toint',
@@ -46,7 +49,6 @@ const builtins = new Set([
 	'raise',
 	'print_trace',
 	'exit',
-	'waitfor',
 	'os',
 	'path',
 	'fs',

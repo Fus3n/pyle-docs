@@ -126,21 +126,21 @@ Array and map indexing is checked at runtime. A missing map key through brackets
 
 ## Structs
 
-Structs have a fixed shape declared in the header. Methods receive `self` automatically.
+Structs have a fixed shape, fields with optional defaults, and methods that receive `self` automatically. Data-only structs can omit the body.
 
 ```pyle
-struct Rect(w, h) {
-    fn area() => self.w * self.h
+struct Rect(w: float, h: float) {
+    fn area(): float => self.w * self.h
 
-    static fn square(size) {
+    static fn square(size: float): Rect {
         return Rect(size, size)
     }
 }
 
-let r = Rect(4, 6)
+let r = Rect(4.0, 6.0)
 printf("area = {}", r.area())
 
-let s = Rect.square(5)
+let s = Rect.square(5.0)
 printf("square area = {}", s.area())
 ```
 

@@ -68,7 +68,7 @@ const builtins = new Map([
 	['raise', '/language/errors/'],
 	['print_trace', '/language/errors/'],
 	['exit', '/reference/cli/'],
-	['waitfor', '/language/async/'],
+	['await', '/language/async/'],
 	['async', '/language/async/'],
 	['PYLE_VERSION', '/reference/cli/'],
 ]);

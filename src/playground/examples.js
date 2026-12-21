@@ -78,7 +78,7 @@ for key in person.keys() {
 
 fn task(name: string, ms: int) {
     printf("{} started", name)
-    waitfor(os.sleep_async(ms))
+    await os.sleep_async(ms)
     printf("{} finished", name)
 }
 
@@ -185,7 +185,7 @@ f.resolve(42)
 printf("done={} data={}", f.is_done, f.data)
 
 fn work() {
-    waitfor(os.sleep_async(50))
+    await os.sleep_async(50)
     return "woke up"
 }
 

@@ -19,7 +19,7 @@ Pyle is dynamically typed. A variable holds a value, and the value carries its o
 | `Range` | `1..10` | Exclusive end |
 | `Tuple` | `(1, 2)` | Fixed-size immutable sequence, 2+ elements |
 | `Function` | `fn(x) x + 1` | First-class closure |
-| `StructType` | `struct Point(x, y) {}` | Type definition |
+| `StructType` | `struct Point(x, y)` | Type definition |
 | `Struct` | `Point(1, 2)` | Fixed-shape instance |
 | `Bytes` | `Bytes([65, 66])` | Immutable byte buffer |
 | `BytesBuilder` | `BytesBuilder()` | Mutable byte writer |
@@ -28,7 +28,7 @@ Pyle is dynamically typed. A variable holds a value, and the value carries its o
 | `Iterator` | produced by iteration | Internal iteration state |
 | `NativeObject` | produced by bindings | Wrapped C++ object |
 
-`typeof` returns a string describing a value.
+`typeof` returns a readable type name as a string.
 
 ```pyle
 print(typeof(42))          # int
@@ -36,11 +36,31 @@ print(typeof(3.14))        # float
 print(typeof("hello"))     # string
 print(typeof([1, 2]))      # array
 print(typeof({a: 1}))      # map
-print(typeof(fn() => 1))      # function
+print(typeof(fn() => 1))   # function
 print(typeof(none))        # none
 ```
 
-For a struct type, `typeof(P)` returns a heap reference name such as `"HeapRef(12)"`; `tostring(P)` returns `"struct {fields}"`. For a struct instance, `typeof(instance)` returns `"struct"` and `tostring(instance)` returns `{field: value, ...}`.
+For struct instances, `typeof(instance)` returns the declared struct name. For a struct type, it returns `"type"`.
+
+```pyle
+struct Player(name: string)
+
+let p = Player("Ada")
+print(typeof(p))         # Player
+print(typeof(Player))    # type
+print(tostring(Player))  # Player
+```
+
+`struct_type(value)` returns the runtime type object for struct instances, struct types, and native bound objects. `is_a(value, type)` checks type identity and also accepts a type-name string:
+
+```pyle
+print(struct_type(p) == Player)   # true
+print(is_a(p, Player))            # true
+print(is_a(p, "Player"))          # true
+print(is_a(42, "int"))            # true
+```
+
+`struct_type` returns `none` for primitives and built-in containers.
 
 ## Strings
 
@@ -160,15 +180,13 @@ A function value can be stored in an array or map, passed as an argument, or ret
 Structs are fixed-shape reference types with fields and methods.
 
 ```pyle
-struct Point(x, y) {
-    fn length() => self.x + self.y
-}
+struct Point(x: float, y: float)
 
-let p = Point(3, 4)
-print(p.length())
+let p = Point(3.0, 4.0)
+print(p.x + p.y)
 ```
 
-Fields must be declared in the struct header. You cannot add a new field after construction.
+Fields may be declared in the header or the body. You cannot add a new field after construction.
 
 ## Equality
 

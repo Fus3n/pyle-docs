@@ -50,14 +50,14 @@ pyle::bind_function<fetch_data>(interpreter.vm, "fetch_data");
 
 ```pyle
 fn main() {
-    let result = waitfor(fetch_data())
+    let result = await fetch_data()
     print(result)
 }
 
 async.run(main)
 ```
 
-The native function returns the future immediately. `waitfor` suspends the coroutine until the future resolves. The thread locks `vm.get_mutex()` before touching the future, because the VM may be running on another thread.
+The native function returns the future immediately. `await` suspends the coroutine until the future resolves. The thread locks `vm.get_mutex()` before touching the future, because the VM may be running on another thread.
 
 ## Background ticks
 
@@ -70,7 +70,7 @@ pyle::background_ticks().push_back([](pyle::VM& vm, pyle::ArgView) -> pyle::Valu
 });
 ```
 
-Ticks run during `waitfor` and other suspension points. They are the hook used by `http.Server` and the `os` worker API.
+Ticks run during `await` and other suspension points. They are the hook used by `http.Server` and the `os` worker API.
 
 ## Ready tasks
 

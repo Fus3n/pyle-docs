@@ -107,15 +107,57 @@ print(first_big)
 
 A callback runtime error aborts the method and propagates.
 
-## Keyword arguments
+## Default parameters
 
-Keyword arguments are only for struct constructors. Ordinary function calls are positional.
+Parameters can declare defaults with `= expression`. Defaults must be trailing and are evaluated per call when omitted. A default can reference earlier parameters and captured variables.
 
 ```pyle
-struct Point(x, y) {}
+fn greet(name: string, punctuation: string = "!"): string {
+    return "hello, " + name + punctuation
+}
 
-let p = Point(x: 1, y: 2)
+let a: string = greet("Ada")
+let b: string = greet("Ada", "?")
+print(a)    # hello, Ada!
+print(b)    # hello, Ada?
 ```
+
+A default that references a later parameter is a compile error. Defaults on initializing parameters are not allowed.
+
+## Named arguments
+
+Functions, methods, static methods, and struct constructors accept named arguments with `name: value`. Named arguments must come after positional arguments and are matched by parameter name.
+
+```pyle
+fn add(a: int, b: int): int {
+    return a + b
+}
+
+print(add(b: 2, a: 1)) # 3
+print(add(1, b: 2))    # 3
+
+struct Point(x: float = 0.0, y: float = 0.0)
+
+let p1: Point = Point(x: 1.0, y: 2.0)
+let p2: Point = Point(y: 2.0)
+
+struct Player {
+    name: string
+
+    fn _init(name: string) {
+        self.name = name
+    }
+
+    fn rename(name: string): none {
+        self.name = name
+    }
+}
+
+let p: Player = Player(name: "Ada")
+p.rename(name: "Grace")
+```
+
+Missing required parameters, unknown names, and duplicate names raise `ArgumentError`. Positional arguments after a named argument are a syntax error. Native functions and native methods do not accept named arguments.
 
 Native functions can declare optional parameters with the `?` type form; omit the trailing arguments positionally.
 

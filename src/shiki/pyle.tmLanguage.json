@@ -109,7 +109,7 @@
 				},
 				{
 					"name": "keyword.control.pyle",
-					"match": "\\b(if|else|elif|for|in|while|loop|return|break|continue|yield|or|and|not|enum|static)\\b"
+					"match": "\\b(if|else|elif|for|in|while|loop|return|break|continue|yield|await|or|and|not|enum|static)\\b"
 				},
 				{
 					"name": "variable.language.self.pyle",
@@ -125,7 +125,7 @@
 			"patterns": [
 				{
 					"name": "support.function.builtin.pyle",
-					"match": "\\b(print|printf|format|input|import|add_import_path|typeof|tostring|tonum|toint|tofloat|Coro|Bytes|BytesBuilder|File|Future|pcall|assert|raise|print_trace|exit|waitfor)\\b"
+					"match": "\\b(print|printf|format|input|import|add_import_path|typeof|struct_type|is_a|tostring|tonum|toint|tofloat|Coro|Bytes|BytesBuilder|File|Future|pcall|assert|raise|print_trace|exit)\\b"
 				},
 				{
 					"name": "support.class.builtin.pyle",

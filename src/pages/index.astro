@@ -45,9 +45,9 @@ int main() {
 }`;
 
 const scriptCode = `# Type hints are optional and never enforced at runtime.
-struct Entity(id: int, name: string) {}
+struct Entity(id: int, name: string)
 
-struct World(entities: array) {
+struct World(entities: array = []) {
     fn add(e: Entity) => self.entities.append(e)
 }
 
@@ -74,7 +74,7 @@ const features = [
 	},
 	{
 		title: 'Coroutines that fit',
-		body: 'Drive a Coro yourself, or let async.run and async.all schedule work. waitfor suspends until a Future resolves.',
+		body: 'Drive a Coro yourself, or let async.run and async.all schedule work. await suspends until a Future resolves.',
 		icon: 'bolt',
 	},
 	{

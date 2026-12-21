@@ -3,18 +3,20 @@ title: Command-Line Interface
 description: Flags, stdin, exit codes, and argument handling for the pyle interpreter.
 ---
 
-The `pyle` binary runs a script, reads one from stdin, or prints version and help information.
+The `pyle` binary runs a script file, reads one from stdin, or executes an inline code string. There is no REPL and no persistent session between runs.
 
 ## Usage
 
 ```sh
 pyle [options] [script] [args...]
+pyle [options] -c "code" [args...]
 ```
 
 | Flag | Description |
 | --- | --- |
 | `-h`, `--help` | Print usage and exit |
 | `-v`, `--version` | Print version information and exit |
+| `-c`, `--code "code"` | Execute the given string as Pyle source (also `--code=...`) |
 | `-d`, `--dissassamble` | Print the disassembled bytecode before running |
 
 The misspelling `--dissassamble` is the actual flag name. `-d` is the short form.
@@ -24,8 +26,23 @@ pyle --version
 # Pyle version {{pyle.version}} (abc1234)
 
 pyle -d script.pyl
+pyle -c "print(1 + 2)"
 pyle script.pyl one two --flag
 ```
+
+## Inline code
+
+`-c` / `--code` runs a string as a complete program. It is one-shot: each invocation starts a fresh VM, so no state carries between runs.
+
+```sh
+pyle -c "print(1 + 2)"                                  # 3
+pyle -c 'let m = import("math"); print(m.sqrt(16))'     # 4
+pyle -c 'let os = import("os"); print(os.args)' a b     # [a, b]
+```
+
+Everything after the code string goes to the script as `os.args`, exactly like the script path. The virtual script name becomes `<code>` in error messages.
+
+The ability to run inline strings does not make `pyle` a REPL: there is no prompt, no read-eval-print loop, and no shared state across invocations.
 
 ## Reading from stdin
 
@@ -41,9 +58,9 @@ The virtual script name becomes `<stdin>` in error messages.
 
 The interpreter uses a simple, predictable rule:
 
-- Flags before the script path belong to `pyle`.
-- The first non-flag token is the script path.
-- Everything after the script path goes to the script verbatim, even `-d` or `--version`.
+- Flags before the script path (or `-c` code) belong to `pyle`.
+- The first non-flag token is the script path; with `-c`, its argument is the code and there is no separate script path.
+- Everything after the script path (or after the `-c` code) goes to the script verbatim, even `-d` or `--version`.
 - `--` before the script forces positional parsing.
 
 ```sh

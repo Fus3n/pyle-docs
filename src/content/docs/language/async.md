@@ -1,6 +1,6 @@
 ---
 title: Coroutines & Async
-description: Cooperative coroutines, futures, waitfor, async.run, and async.all.
+description: Cooperative coroutines, futures, await, async.run, and async.all.
 ---
 
 Pyle coroutines are cooperative and single-threaded. You can drive them one step at a time, or let the prelude's async helpers run them to completion.
@@ -86,20 +86,20 @@ print(f.cancel())    # true
 print(f.is_cancelled)
 ```
 
-## waitfor
+## await
 
-`waitfor(future)` yields the current coroutine until the future completes. If the future was rejected, it raises `FutureRejected`.
+`await future` yields the current coroutine until the future completes. If the future was rejected, it raises `FutureRejected`.
 
 ```pyle
 fn main() {
-    let result = waitfor(os.sleep_async(1000))
+    let result = await os.sleep_async(1000)
     print("done")
 }
 
 async.run(main)
 ```
 
-A function that calls `waitfor` must run inside `async.run` or `async.all`, or inside a coroutine that has a resumer.
+Functions using `await` are normally driven by `async.run`, `async.all`, or a coroutine that has a resumer. At top level, `await` ticks the scheduler until the future completes.
 
 ## async.run
 
@@ -107,7 +107,7 @@ A function that calls `waitfor` must run inside `async.run` or `async.all`, or i
 
 ```pyle
 fn task() {
-    waitfor(os.sleep_async(100))
+    await os.sleep_async(100)
     return "finished"
 }
 
@@ -120,12 +120,12 @@ print(async.run(task))
 
 ```pyle
 fn task_a() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
     return "a"
 }
 
 fn task_b() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
     return "b"
 }
 
@@ -142,7 +142,7 @@ for result in results {
 
 The two tasks overlap, so the total wait is about one second rather than two. Each result is `{ok: true, value}` or `{ok: false, error}`.
 
-`async.all` collects failures without printing them. A failure's trace prints once at the escalation point when `async.run` re-raises or `waitfor` raises `FutureRejected`.
+`async.all` collects failures without printing them. A failure's trace prints once at the escalation point when `async.run` re-raises or `await` raises `FutureRejected`.
 
 ## Async file operations
 
@@ -150,7 +150,7 @@ The two tasks overlap, so the total wait is about one second rather than two. Ea
 
 ```pyle
 let f = File.open("data.txt", "r")
-let content = waitfor(f.read_all_async())
+let content = await f.read_all_async()
 print(content)
 f.close()
 ```

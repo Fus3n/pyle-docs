@@ -107,7 +107,7 @@ print(c.wait())
 
 ```pyle
 let f = proc.run_async("git", ["fetch"])
-let result = waitfor(f)
+let result = await f
 print(result.code)
 ```
 

@@ -15,7 +15,7 @@ The build links `libpyle` and registers the core modules:
 - `math`
 - `color`
 
-The global built-ins are available: `print`, `printf`, `format`, `typeof`, `pcall`, `Bytes`, `BytesBuilder`, `Coro`, `Future`, `input`, and the rest.
+The global built-ins are available: `print`, `printf`, `format`, `typeof`, `struct_type`, `is_a`, `pcall`, `Bytes`, `BytesBuilder`, `Coro`, `Future`, `input`, and the rest.
 
 `input()` reads a line from the page. When a script calls it, the worker suspends, an input bar appears under the toolbar, and the script resumes after you send a line. The 8-second run timer is paused while the bar is open.
 

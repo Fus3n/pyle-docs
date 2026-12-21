@@ -123,7 +123,7 @@ server.run()
 | `mount(prefix: string, directory: string)` | `none` | Serve a directory; call before `run` |
 | `set_keep_alive(max_requests: int, timeout_secs: int?)` | `none` | Tune keep-alive; call before `run` |
 | `run()` | `none` | Block and serve |
-| `serve_async()` | `Future` | Serve on a coroutine; combine with `waitfor(server.stopped)` |
+| `serve_async()` | `Future` | Serve on a coroutine; combine with `await server.stopped` |
 | `stop()` | `none` | Stop the server |
 | `port()` | `int` | Server port |
 

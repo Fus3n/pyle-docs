@@ -8,9 +8,12 @@ Pyle is a small, embeddable dynamic scripting language for C++17 and newer. It i
 The language has a C-like syntax shaped by JavaScript, with runtime behavior borrowed from Lua. It compiles to bytecode and runs on a stack-based virtual machine with automatic garbage collection. Functions are first-class and close over their environment. Structs have a fixed shape. Coroutines are cooperative and can be driven manually or through `async.run`.
 
 ```pyle
-struct Stack(items) {
-    fn push(v) => self.items.append(v)
-    fn pop() => self.items.pop()
+struct Stack(items: array) {
+    fn push(v: int) {
+        self.items.append(v)
+    }
+
+    fn pop(): int => self.items.pop()
 }
 
 let s = Stack(items: [])

@@ -89,20 +89,20 @@ print(f.is_cancelled)  # true
 
 `cancel()` returns `false` when the future has no cancel hook or is already done. Native producers such as `http.get_async` install their own hooks, so cancelling the future aborts the underlying operation.
 
-## waitfor
+## await
 
-`waitfor(future)` suspends the current coroutine until the future completes. If the future was rejected, it raises `FutureRejected`.
+`await future` suspends the current coroutine until the future completes. If the future was rejected, it raises `FutureRejected`.
 
 ```pyle
 fn main() {
-    let result = waitfor(os.sleep_async(1000))
+    let result = await os.sleep_async(1000)
     print("done")
 }
 
 async.run(main)
 ```
 
-A function that calls `waitfor` must run inside `async.run`, `async.all`, or a coroutine that has a resumer. Calling it at top level with no coroutine produces an error.
+Functions using `await` are normally driven by `async.run`, `async.all`, or a coroutine that has a resumer. At top level, `await` ticks the scheduler until the future completes.
 
 ## async.run
 
@@ -110,7 +110,7 @@ A function that calls `waitfor` must run inside `async.run`, `async.all`, or a c
 
 ```pyle
 fn task() {
-    waitfor(os.sleep_async(100))
+    await os.sleep_async(100)
     return "finished"
 }
 
@@ -125,12 +125,12 @@ A failed task's trace prints once at the escalation point when `async.run` re-ra
 
 ```pyle
 fn task_a() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
     return "a"
 }
 
 fn task_b() {
-    waitfor(os.sleep_async(1000))
+    await os.sleep_async(1000)
     return "b"
 }
 
@@ -147,7 +147,7 @@ for result in results {
 
 The two tasks overlap, so the total wait is about one second rather than two. Each result is `{ok: true, value}` or `{ok: false, error}`.
 
-`async.all` collects failures without printing them. The failure's trace prints once at the escalation point when `async.run` re-raises or `waitfor` raises `FutureRejected`.
+`async.all` collects failures without printing them. The failure's trace prints once at the escalation point when `async.run` re-raises or `await` raises `FutureRejected`.
 
 ## Async producers in the core
 
@@ -167,7 +167,7 @@ On `wasm32`, sleep and file async operations resolve synchronously because there
 
 ```pyle
 fn worker(id) {
-    waitfor(os.sleep_async(10))
+    await os.sleep_async(10)
     return id * 2
 }
 

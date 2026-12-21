@@ -33,14 +33,15 @@ let helpers = import("lib/helpers")
 let config = import("config.pyl")
 ```
 
-The `.pyl` extension is optional. Full and relative paths are accepted.
+The `.pyl` extension is optional. A bare name is tried as `name.pyl`, then `name.pyle`; when both exist, `.pyl` wins. Full and relative paths are accepted. An explicit `.pyl` or `.pyle` in the name is used as-is.
 
 ```pyle
 let cfg = import("examples/raylib/suika/cfg")
 let absolute = import("C:/projects/mylib.pyl")
+let typed = import("config.pyle")
 ```
 
-Imported scripts are evaluated once. Their top-level declarations become the module map.
+Imported scripts are evaluated once. Their top-level declarations become the module map. The map contains every top-level name, with no export filter; re-export a single symbol with `let name = import("mod").name`.
 
 ```pyle
 # lib/greet.pyl
@@ -121,7 +122,7 @@ Declaration syntax:
 ```pyle
 fn name(param: type): ret { }
 let NAME: type
-struct Name(field: type) { }
+struct Name(field: type)
 ```
 
 ## Next steps
